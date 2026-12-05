@@ -106,7 +106,14 @@
   <dl class="facts">
     <dt>项目编号</dt><dd id="code">—</dd>
     <dt>天使的信任</dt><dd id="trust">—</dd>
+    <dt>欣赏值</dt><dd id="appreciation">—</dd>
+    <dt>警戒值</dt><dd id="alert">—</dd>
+    <dt>思索</dt><dd id="clue-count">—</dd>
   </dl>
+  <p class="preview-label">结局预览（路演用，不影响存档）</p>
+  <div class="preview" id="preview">
+    <button type="button" data-ending="1">一</button><button type="button" data-ending="2">二</button><button type="button" data-ending="3">三</button><button type="button" data-ending="4">四</button>
+  </div>
   <button type="button" class="danger" id="reset">重新开始</button>
   <form method="dialog"><button class="close">合上</button></form>
 </dialog>
@@ -129,10 +136,20 @@
   <form method="dialog"><button value="">再等等</button><button value="go" class="primary">进入</button></form>
 </dialog>
 
+<!-- 结局：画面效果层、结局四的缸中之脑、结局卡 -->
+<div class="fx" id="fx" aria-hidden="true"></div>
+<div class="cg" id="cg" aria-hidden="true">
+  <video id="cg-video" muted playsinline preload="none"></video>
+  <i class="near"></i><i class="far"></i>
+</div>
 <div class="ending" id="ending" hidden>
-  <h2>第一章　完</h2>
-  <p>未完待续</p>
-  <button type="button" id="ending-close">回到世界</button>
+  <h2 id="ending-title">结局</h2>
+  <p id="ending-text"></p>
+  <small id="ending-note"></small>
+  <div class="ending-actions">
+    <button type="button" id="ending-restart">重新开始</button>
+    <button type="button" id="ending-close">合上</button>
+  </div>
 </div>
 </body>
 </html>

@@ -39,4 +39,47 @@ export const SCRIPTS = {
     2: [{ who: 'angel', text: '（第二日的特殊剧情：等剧本）', mood: '思考' }],
     3: [{ who: 'angel', text: '（第三日的特殊剧情：等剧本）', mood: '不悦' }],
   },
+  // 结局（飞书 wiki 结局部分）。lines 是结局前的台词与演出，台词待策划；title / text / note 是最后的结局卡。
+  // if: 'admired'：只有天使欣赏你（欣赏值达到分界）时才播这一句。
+  // cue：dark＝黑暗从四周吞没；close＝闭上眼；opening＝重播睁眼视频；appear＝脚步声，天使显现；glitch＝幻境碎裂；vats＝缸中之脑。
+  // “与她对峙”“我要离开这里。”是暂定的选项文字，待策划确认。
+  endings: {
+    1: {
+      title: '结局一', text: '她察觉了你。你的意识堕入黑暗。', tone: 'dark',
+      lines: [
+        { who: 'angel', text: '（结局一：天使察觉你已接近真相，将你处理掉——等剧本）', mood: '不悦' },
+        { cue: 'dark' },
+      ],
+    },
+    2: {
+      title: '结局二', text: '证据不足，你被她喝退。你闭上眼，却再也没能醒来。', tone: 'dark',
+      lines: [
+        { choice: '与她对峙' },
+        { who: 'angel', text: '（结局二：证据不足，她喝退了你，让你专心准备接下来的创造——等剧本）', mood: '不悦' },
+        { cue: 'close' },
+      ],
+    },
+    3: {
+      title: '结局三', text: '证据不足，你被她安抚了下来。再睁眼时，记忆已被清除——你回到了第一天，面前是那个熟悉的她。', tone: 'light',
+      lines: [
+        { choice: '与她对峙' },
+        { who: 'angel', text: '（结局三：证据不足，她安抚了你，让你专心准备接下来的创造——等剧本）', mood: '微笑' },
+        { cue: 'close' },
+        { cue: 'opening' },
+        { cue: 'appear' },
+        { who: 'unknown', text: '我的主啊，您终于苏醒了。', mood: '微笑' },
+      ],
+    },
+    4: {
+      title: '结局四', text: '你挣脱了幻境，却发现自己只是数千个缸中之脑中的一个。', note: '全游戏完', tone: 'cold',
+      lines: [
+        { choice: '与她对峙' },
+        { who: 'you', text: '（结局四：你推理出了事情的全貌，一一说给她听——等剧本）' },
+        { if: 'admired', who: 'angel', text: '留在这里，当个造物主不好吗？外面的世界对人类而言只有绝望。', mood: '悲伤' },
+        { choice: '我要离开这里。' },
+        { cue: 'glitch' },
+        { cue: 'vats' },
+      ],
+    },
+  },
 };

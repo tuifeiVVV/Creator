@@ -12,7 +12,7 @@ export async function makeServer(save=fileURLToPath(new URL('./data/world.json',
  return http.createServer(async(req,res)=>{const json=(status,o)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(o))};
  try{const u=new URL(req.url,'http://localhost');if(u.pathname.startsWith('/api/')){
  const action=u.pathname.slice(5);if(action==='state'&&req.method==='GET')return json(200,state);
- if(!['advance','reset','create','chat'].includes(action))throw fail(404,'接口不存在。');if(req.method!=='POST')throw fail(405,'需要 POST。');
+ if(!['advance','reset','create','chat','clue'].includes(action))throw fail(404,'接口不存在。');if(req.method!=='POST')throw fail(405,'需要 POST。');
  const body=await payload(req);if(busy)throw fail(409,'上一个操作尚未完成，请稍后重试。');busy=true;
  try{const next=await transition(state,action,body);await mkdir(path.dirname(save),{recursive:true});await writeFile(save+'.tmp',JSON.stringify(next,null,2));await rename(save+'.tmp',save);state=next;return json(200,state)}finally{busy=false}
  }
