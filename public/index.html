@@ -1,10 +1,138 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#141720"><title>创世手记 · 七日造物台</title><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script></head><body>
-<header><div class="wrap nav"><div class="brand"><i>✧</i> 创世手记 <small>GENESIS ATLAS</small></div><button id="layout">☷　布局设置</button></div></header>
-<main class="wrap"><div class="intro"><div><div class="eyebrow">✦　THE CREATION CHRONICLES</div><h1>七日造物台</h1><p>在世界的黎明，与天使一同为万物赋形。</p></div><div id="days" aria-label="创世进度"></div></div>
-<div id="notice" role="status" hidden></div><div class="grid" id="grid">
-<section class="panel companion"><div class="head"><div class="eyebrow">01　/　COMPANION</div><h2>天使之声</h2></div><div class="portrait"><img src="/art/angel.svg" alt="金环白翼的引路天使"><span>✧　引路天使</span></div><div class="inner"><div class="row"><b>信任度</b><strong id="trust">—</strong></div><div class="meter"><i id="bar"></i></div><div class="rule"></div><div id="messages" role="log" aria-label="与天使的对话"></div><form id="chat" class="chat"><input id="words" aria-label="与天使对话" placeholder="对天使说点什么…" required><button aria-label="发送对话">↑</button></form></div></section>
-<section class="panel world"><div class="head"><div class="eyebrow">02　/　WORLD OBSERVATORY</div><div class="row"><h2>世界观测窗</h2><span class="tag" id="mode">◎　世界全景</span></div></div><div class="vista" id="vista"><div class="corner">FIG. <span id="fig">01</span></div><div id="viewer"></div><div class="caption" id="caption"><small>THE HORIZON</small><b>黎明之境</b></div></div><div class="inner"><div class="eyebrow" id="chapter">DAY 01　/　DAWN</div><h3 id="title">正在翻开手记…</h3><p id="goal"></p><form id="creation" hidden><textarea id="wish" aria-label="描述你的造物" placeholder="描述形状、颜色，以及它在世界中的模样…" required></textarea></form><button class="primary" id="action" disabled>正在载入</button></div></section>
-<section class="panel archive"><div class="head"><div class="eyebrow">03　/　ARCHIVE</div><h2>创世档案</h2></div><div class="inner"><div class="row"><b>造物图鉴</b><span class="count" id="count">00</span></div><div id="assets"></div><div class="rule"></div><b>记忆碎片</b><ul id="memories"></ul></div></section></div>
-<footer><span>✧　GENESIS ATLAS　/　创世手记</span><button id="reset">重新开始</button></footer></main>
-<dialog id="settings"><form method="dialog"><div class="eyebrow">WORKSPACE SETTINGS</div><h2>布局设置</h2><label>三栏排列<select id="order"><option value="default">天使 · 世界 · 档案</option><option value="world">世界 · 天使 · 档案</option><option value="archive">档案 · 世界 · 天使</option></select></label><label>世界窗口宽度<input id="width" type="range" min="14" max="28" value="20"></label><p>设置仅保存在此浏览器。</p><button class="primary">完成</button></form></dialog></body></html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f3f2ef">
+<title>创世</title>
+<link rel="preload" href="/fonts/noto-serif-sc.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<!-- 223：两个空间。world＝天地（当日场景 + 天使立绘），forge＝造物空间（创造与回看造物）。 -->
+<main class="stage" id="stage" data-page="world">
+  <section class="world" id="world" aria-label="天地">
+    <div class="backdrop" id="backdrop" aria-hidden="true"><video id="scene-video" muted loop playsinline autoplay preload="auto"></video></div>
+    <figure class="angel" id="angel"><img id="angel-img" src="/art/angel/平静.webp" alt="天使：金色长发，白袍，背后一对白色羽翼" width="639" height="1381"></figure>
+    <!-- 自由活动时，天使背对着站在远处；点击她才转身说话 -->
+    <button type="button" class="wander" id="wander" aria-label="走近天使，与她交谈" hidden><img src="/art/angel-back.webp" alt="" width="716" height="1389"></button>
+  </section>
+  <section class="forge" id="forge" aria-label="造物空间">
+    <div class="forge-bg" aria-hidden="true"><video id="forge-video" src="/video/forge.mp4" poster="/art/forge.jpg" muted loop playsinline autoplay preload="auto"></video></div>
+    <div class="forge-down" aria-hidden="true"></div>
+    <div class="pool" aria-hidden="true"><i></i><i></i><i></i></div>
+    <!-- 自由活动时，光池中央浮着一团看不清的光；点击它，镜头推近并向下看 -->
+    <button type="button" class="orb" id="orb" aria-label="走近，看看你的造物" hidden><i></i></button>
+    <div class="relic" id="relic"><div id="viewer"></div></div>
+    <div class="relic-caption" id="relic-caption" hidden>
+      <p id="relic-day"></p>
+      <h2 id="relic-name"></h2>
+      <div class="relic-nav" id="relic-nav">
+        <button type="button" id="relic-prev">前一件</button>
+        <span id="relic-count"></span>
+        <button type="button" id="relic-next">后一件</button>
+      </div>
+      <button type="button" class="step-back" id="step-back" hidden>退后</button>
+    </div>
+  </section>
+  <div class="veil" id="veil" aria-hidden="true"></div>
+  <p class="hint" id="hint" hidden></p>
+  <button class="turn turn-prev" id="prev" type="button" aria-label="去造物空间，看看你的造物" hidden><svg viewBox="0 0 18 36" aria-hidden="true"><path d="M16 1 2 18l14 17"/></svg><span aria-hidden="true">造物</span></button>
+  <button class="turn turn-next" id="next" type="button" aria-label="回到天地" hidden><svg viewBox="0 0 18 36" aria-hidden="true"><path d="m2 1 14 17L2 35"/></svg><span aria-hidden="true">天地</span></button>
+</main>
+
+<header class="bar">
+  <div class="mark">
+    <h1 id="day">创世</h1>
+    <p id="theme">正在醒来</p>
+    <ol class="steps" id="steps" aria-label="今日进程"><li>苏醒</li><li>创造</li><li>回望</li></ol>
+  </div>
+  <nav class="tools" aria-label="功能">
+    <button type="button" id="ponder-open">思索</button>
+    <button type="button" id="event" class="event" hidden>今日之事<b aria-label="有新的事件">!</b></button>
+    <button type="button" id="settings-open">设置</button>
+    <button type="button" id="next-day" disabled>结束这一天</button>
+  </nav>
+</header>
+
+<div id="notice" role="alert" hidden></div>
+
+<!-- 223：对话区。天使的话、选项、玩家输入都在这里；接口见 app.js 中的 talk() 与 create()。 -->
+<section class="talk" id="talk" aria-label="与天使的对话">
+  <div class="talk-head">
+    <p class="speaker" id="speaker">天使</p>
+    <button type="button" class="fold" id="fold" aria-expanded="true">收起</button>
+  </div>
+  <div class="talk-body" id="talk-body">
+    <p class="you" id="you" hidden></p>
+    <p class="line" id="line" aria-live="polite"></p>
+    <p class="status" id="status" role="status" hidden></p>
+    <div class="choices" id="choices"></div>
+    <form class="say" id="say">
+      <label class="sr" for="words" id="words-label">对天使说</label>
+      <textarea id="words" rows="2" maxlength="1200" placeholder="对天使说……" disabled></textarea>
+      <button type="submit" id="send" disabled>说</button>
+    </form>
+    <div class="talk-foot">
+      <div class="talk-tools">
+        <button type="button" id="log-open">回顾对话</button>
+        <button type="button" id="mode" hidden></button>
+      </div>
+      <div class="proceed" id="proceed"></div>
+    </div>
+  </div>
+  <span class="cue" aria-hidden="true"><svg viewBox="0 0 16 10"><path d="m1 1 7 7 7-7"/></svg></span>
+</section>
+
+<dialog class="sheet" id="ponder">
+  <h2>思索</h2>
+  <ul class="clues" id="clues"></ul>
+  <form method="dialog"><button class="close">合上</button></form>
+</dialog>
+
+<dialog class="sheet" id="log">
+  <h2>回顾对话</h2>
+  <div class="log" id="log-body"></div>
+  <form method="dialog"><button class="close">合上</button></form>
+</dialog>
+
+<dialog class="sheet" id="settings">
+  <h2>设置</h2>
+  <label class="toggle"><input type="checkbox" id="pref-sound"> 音乐与音效</label>
+  <label class="toggle"><input type="checkbox" id="pref-instant"> 台词立即显示，不逐字显影</label>
+  <label class="toggle"><input type="checkbox" id="pref-grain"> 胶片颗粒</label>
+  <dl class="facts">
+    <dt>项目编号</dt><dd id="code">—</dd>
+    <dt>天使的信任</dt><dd id="trust">—</dd>
+  </dl>
+  <button type="button" class="danger" id="reset">重新开始</button>
+  <form method="dialog"><button class="close">合上</button></form>
+</dialog>
+
+<div class="interlude" id="interlude" hidden>
+  <p>上帝创造世界的</p>
+  <h2 id="interlude-day">第一日</h2>
+  <p class="genesis" id="interlude-text"></p>
+  <small id="interlude-code"></small>
+</div>
+
+<div class="opening" id="opening" hidden>
+  <video id="opening-video" src="/video/opening.mp4" muted playsinline preload="auto"></video>
+  <button type="button" id="opening-skip">跳过</button>
+</div>
+
+<dialog class="confirm" id="event-confirm">
+  <h2>今日之事</h2>
+  <p>似乎发生了什么。要去看看吗？</p>
+  <form method="dialog"><button value="">再等等</button><button value="go" class="primary">进入</button></form>
+</dialog>
+
+<div class="ending" id="ending" hidden>
+  <h2>第一章　完</h2>
+  <p>未完待续</p>
+  <button type="button" id="ending-close">回到世界</button>
+</div>
+</body>
+</html>

@@ -24,7 +24,7 @@ export async function transition(previous,action,body,providers={generateAsset,r
  }
  const out=await providers.respond({text,state:structuredClone(s),event:action==='create'?'created':'chat'});
  if(typeof out?.reply!=='string'||!out.reply.trim()||!Number.isFinite(out.trustDelta)||!(out.memory==null||typeof out.memory==='string')) throw Error('天使适配器返回无效答复');
- s.messages.push({day,role:'user',text},{day,role:'angel',text:out.reply});
+ s.messages.push({day,role:'user',text},{day,role:'angel',text:out.reply,...(typeof out.mood==='string'&&{mood:out.mood})}); // mood：天使此刻的表情，网页据此换立绘差分
  s.trust=Math.max(0,Math.min(100,s.trust+out.trustDelta));
  if(out.memory&&!s.memories.includes(out.memory))s.memories.push(out.memory);
  return s;

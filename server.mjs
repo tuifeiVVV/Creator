@@ -4,7 +4,7 @@ import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {initial,transition,fail} from './game.mjs';
 const root=fileURLToPath(new URL('./public/',import.meta.url));
-const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.obj':'text/plain','.glb':'model/gltf-binary','.gltf':'model/gltf+json'};
+const mime={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.mp3':'audio/mpeg','.mp4':'video/mp4','.woff2':'font/woff2','.obj':'text/plain','.glb':'model/gltf-binary','.gltf':'model/gltf+json'};
 async function payload(req){if(!(req.headers['content-type']||'').startsWith('application/json'))throw fail(415,'请使用 application/json。');let bytes=0,parts=[];for await(const part of req){if((bytes+=part.length)>8192)throw fail(413,'请求内容过长。');parts.push(part)}try{const o=JSON.parse(Buffer.concat(parts).toString());if(!o||typeof o!=='object'||Array.isArray(o))throw Error();return o}catch{throw fail(400,'请求不是 JSON 对象。')}}
 export async function makeServer(save=fileURLToPath(new URL('./data/world.json',import.meta.url))){
  let state;try{state=JSON.parse(await readFile(save,'utf8'));if(state.version!==1||!Array.isArray(state.assets))throw Error('存档格式不兼容，请备份后移走存档再启动。')}catch(e){if(e.code!=='ENOENT')throw e;state=initial()}
