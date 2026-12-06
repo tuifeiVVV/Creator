@@ -2,7 +2,7 @@
 
 ## 开机
 
-使用 Node.js 20 或以上版本。不必启动独立的 angel-lab。先将 .env.example 复制为项目根目录的 .env，在本机填写与 angel-lab 相同的 OPENAI_BASE_URL、OPENAI_MODEL、OPENAI_API_KEY（不要提交密钥）。模型服务需要支持 OpenAI 兼容的 chat/completions 和 JSON 对象输出。双击 start.cmd，或运行 node server.mjs，浏览器打开 http://127.0.0.1:4173 。固定台词不需要 API；自由对话、创造意图识别、作品独白及命名需要模型。服务失败不应消费当前剧情操作。
+使用 Node.js 20 或以上版本。不必启动独立的 angel-lab。先将 .env.example 复制为项目根目录的 .env，在本机填写与 angel-lab 相同的 OPENAI_BASE_URL、OPENAI_MODEL、OPENAI_API_KEY（不要提交密钥）。模型服务需要支持 OpenAI 兼容的 chat/completions 和 JSON 对象输出。双击 start.cmd，或运行 node server.mjs，浏览器打开 http://127.0.0.1:4173 ，先看到封面，点「开始游戏」进入游戏；也可以直接打开 http://127.0.0.1:4173/game 。固定台词不需要 API；自由对话、创造意图识别、作品独白及命名需要模型。服务失败不应消费当前剧情操作。
 
 ## 建议三人这样走一遍
 

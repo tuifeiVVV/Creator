@@ -44,6 +44,9 @@ html,body{height:100%;overflow:hidden;background:#eeede9;color:var(--ink);font-f
 .cta:hover,.cta:focus-visible{background:var(--ink);color:var(--paper);letter-spacing:.5em;outline:none}
 .cta:hover span,.cta:focus-visible span{color:rgba(var(--ice),1)}
 .cta:focus-visible{box-shadow:0 0 0 3px rgba(var(--ice),.6)}
+.resume{font-size:13px;letter-spacing:.3em;color:var(--ink-2);text-decoration:none;border-bottom:1px solid rgba(27,28,31,.25);padding-bottom:3px;transition:color .4s,border-color .4s}
+.resume:hover,.resume:focus-visible{color:var(--ink);border-color:var(--ink);outline:none}
+.resume[hidden]{display:none}
 .byline{font-size:12px;letter-spacing:.32em;color:var(--ink-2)}
 @keyframes rise{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
 
@@ -65,7 +68,8 @@ body.going .leave{opacity:1}
 <h1 class="sr">创世 Creator</h1>
 <div class="sub" id="sub" aria-hidden="true"><b>CREATOR</b><i>01000011 01010010 01000101 01000001 01010100 01001111 01010010</i></div>
 <div class="foot">
-  <a class="cta" id="start" href="/">开始游戏 <span>→ 01</span></a>
+  <a class="cta" id="start" href="/game">开始游戏 <span>→ 01</span></a>
+  <a class="resume" id="resume" href="/game" hidden>继续上次的进度</a>
   <p class="byline">AI 原生叙事 · 七日创世</p>
 </div>
 <div class="grain"></div>
@@ -149,11 +153,22 @@ document.fonts.load('700 120px "Genesis Serif"').finally(() => { layout(); born 
 let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(layout, 150); });
 
 // ---------- 开始游戏：标题散开、画面淡到白，再进入游戏 ----------
-document.getElementById('start').addEventListener('click', e => {
-  if (calm || e.metaKey || e.ctrlKey) return;
-  e.preventDefault(); leaving = performance.now(); document.body.classList.add('going');
-  setTimeout(() => { location.href = e.currentTarget?.href || '/'; }, 900);
-});
+// 有进度时：「开始游戏」= 清空后从第一天开场重新开始；另给「继续上次的进度」
+let saved = null;
+fetch('/api/story/state', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(s => {
+  if (s && !(s.day === 1 && s.phase === 'intro' && !s.cursor)) { saved = s; document.getElementById('resume').hidden = false; }
+}).catch(() => {});
+async function fresh() {
+  if (!saved) return;
+  const r = await fetch('/api/story/action', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'reset', revision: saved.revision }) });
+  if (!r.ok) throw Error('reset failed');
+}
+function go(href, wipe) {
+  leaving = performance.now(); document.body.classList.add('going');
+  Promise.all([wipe ? fresh().catch(() => {}) : null, new Promise(r => setTimeout(r, calm ? 0 : 900))]).then(() => { location.href = href; });
+}
+document.getElementById('start').addEventListener('click', e => { e.preventDefault(); go('/game', true); });
+document.getElementById('resume').addEventListener('click', e => { e.preventDefault(); go('/game', false); });
 </script>
 </body>
 </html>

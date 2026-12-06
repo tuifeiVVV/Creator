@@ -20,7 +20,7 @@ web
 
 ## Operating Context
 
-本地运行：`node server.mjs`，浏览器访问 127.0.0.1:4173。展位上一台电脑由评委直接操作。对话与生成都由服务端持有状态；网页只经由 /api/state、chat、create、advance、reset 五个接口读写。
+本地运行：`node server.mjs`，浏览器访问 127.0.0.1:4173（封面），游戏在 /game。展位上一台电脑由评委直接操作。对话与生成都由服务端持有状态；网页只经由 /api/state、chat、create、advance、reset 五个接口读写。
 
 ## Capabilities and Constraints
 

@@ -22,7 +22,7 @@ export async function makeServer(save=fileURLToPath(new URL('./data/world.json',
  try{const next=await transition(state,action,body,providers);await mkdir(path.dirname(save),{recursive:true});await writeFile(save+'.tmp',JSON.stringify(next,null,2));await rename(save+'.tmp',save);state=next;return json(200,state)}finally{busy=false}
  }
  if(req.method!=='GET'&&req.method!=='HEAD')throw fail(405,'需要 GET 或 HEAD。');
- const target=path.resolve(root,'.'+decodeURIComponent(u.pathname==='/'?'/index.html':u.pathname));
+ const target=path.resolve(root,'.'+decodeURIComponent(u.pathname==='/'?'/cover.html':u.pathname==='/game'?'/index.html':u.pathname));
  const rel=path.relative(root,target);if(rel.startsWith('..')||path.isAbsolute(rel))throw fail(403,'路径不可访问。');
  const info=await stat(target);if(!info.isFile())throw fail(404,'文件不存在。');
  const size=info.size, headers={'Content-Type':mime[path.extname(target)]||'application/octet-stream','X-Content-Type-Options':'nosniff','Cache-Control':'no-cache','Accept-Ranges':'bytes','Content-Length':size};
