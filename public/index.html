@@ -8,7 +8,9 @@
 <link rel="preload" href="/fonts/noto-serif-sc.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="/style.css">
-<script type="module" src="/app.js"></script>
+<script type="module" src="/story-page.js"></script>
+<link rel="stylesheet" href="/ending.css">
+<link rel="stylesheet" href="/story-page.css">
 </head>
 <body>
 <!-- 223：两个空间。world＝天地（当日场景 + 天使立绘），forge＝造物空间（创造与回看造物）。 -->
@@ -24,6 +26,7 @@
     <div class="forge-down" aria-hidden="true"></div>
     <div class="pool" aria-hidden="true"><i></i><i></i><i></i></div>
     <!-- 自由活动时，光池中央浮着一团看不清的光；点击它，镜头推近并向下看 -->
+    <button type="button" id="forge-angel" class="wander" aria-label="走近光点旁的天使" hidden><img src="/art/angel-back.webp" alt=""></button>
     <button type="button" class="orb" id="orb" aria-label="走近，看看你的造物" hidden><i></i></button>
     <div class="relic" id="relic"><div id="viewer"></div></div>
     <div class="relic-caption" id="relic-caption" hidden>
@@ -45,13 +48,13 @@
 
 <header class="bar">
   <div class="mark">
-    <h1 id="day">创世</h1>
+    <div class="day-heading"><h1 id="day">创世</h1><button id="skip-stage" type="button" title="跳过当前阶段；未经历的内容不会写入天使记忆" aria-label="跳过当前阶段" hidden>跳过</button></div>
     <p id="theme">正在醒来</p>
     <ol class="steps" id="steps" aria-label="今日进程"><li>苏醒</li><li>创造</li><li>回望</li></ol>
   </div>
   <nav class="tools" aria-label="功能">
     <button type="button" id="ponder-open">思索</button>
-    <button type="button" id="event" class="event" hidden>今日之事<b aria-label="有新的事件">!</b></button>
+    <button type="button" id="event" class="event" hidden><span id="event-name">今日之事</span><b aria-label="有新的事件">!</b></button>
     <button type="button" id="settings-open">设置</button>
     <button type="button" id="next-day" disabled>结束这一天</button>
   </nav>
@@ -63,6 +66,7 @@
 <section class="talk" id="talk" aria-label="与天使的对话">
   <div class="talk-head">
     <p class="speaker" id="speaker">天使</p>
+    <span id="dialogue-wait" role="status"></span>
     <button type="button" class="fold" id="fold" aria-expanded="true">收起</button>
   </div>
   <div class="talk-body" id="talk-body">
@@ -70,9 +74,13 @@
     <p class="line" id="line" aria-live="polite"></p>
     <p class="status" id="status" role="status" hidden></p>
     <div class="choices" id="choices"></div>
+    <div class="say" id="silent-entry" hidden>
+      <label class="sr" for="silent-words">心中默念</label>
+      <textarea id="silent-words" rows="2" placeholder="在心中默念……"></textarea>
+    </div>
     <form class="say" id="say">
       <label class="sr" for="words" id="words-label">对天使说</label>
-      <textarea id="words" rows="2" maxlength="1200" placeholder="对天使说……" disabled></textarea>
+      <div class="words-wrap"><textarea id="words" rows="2" maxlength="1200" placeholder="我想说的是......" aria-describedby="preset-hint" disabled></textarea><span id="preset-hint" hidden></span></div>
       <button type="submit" id="send" disabled>说</button>
     </form>
     <div class="talk-foot">
@@ -103,17 +111,12 @@
   <label class="toggle"><input type="checkbox" id="pref-sound"> 音乐与音效</label>
   <label class="toggle"><input type="checkbox" id="pref-instant"> 台词立即显示，不逐字显影</label>
   <label class="toggle"><input type="checkbox" id="pref-grain"> 胶片颗粒</label>
+  <label class="slider" for="pref-glass"><span>对话框透明度</span><input type="range" id="pref-glass" min="0" max="100" step="1"><output id="pref-glass-value" for="pref-glass"></output></label>
   <dl class="facts">
-    <dt>项目编号</dt><dd id="code">—</dd>
-    <dt>天使的信任</dt><dd id="trust">—</dd>
-    <dt>欣赏值</dt><dd id="appreciation">—</dd>
-    <dt>警戒值</dt><dd id="alert">—</dd>
-    <dt>思索</dt><dd id="clue-count">—</dd>
+    <dt>玩家称呼</dt><dd id="code">—</dd>
+    <dt>当前阶段</dt><dd id="trust">—</dd>
   </dl>
-  <p class="preview-label">结局预览（路演用，不影响存档）</p>
-  <div class="preview" id="preview">
-    <button type="button" data-ending="1">一</button><button type="button" data-ending="2">二</button><button type="button" data-ending="3">三</button><button type="button" data-ending="4">四</button>
-  </div>
+  <section id="ending-library" hidden><p class="preview-label">结局回放 · 不会改变进度</p><div class="preview"><button type="button" data-ending="1">结局一</button><button type="button" data-ending="2">结局二</button><button type="button" data-ending="3">结局三</button><button type="button" data-ending="4">结局四</button></div></section>
   <button type="button" class="danger" id="reset">重新开始</button>
   <form method="dialog"><button class="close">合上</button></form>
 </dialog>
@@ -131,23 +134,24 @@
 </div>
 
 <dialog class="confirm" id="event-confirm">
-  <h2>今日之事</h2>
-  <p>似乎发生了什么。要去看看吗？</p>
+  <h2 id="event-title">今日之事</h2>
+  <p id="event-message">似乎发生了什么。要去看看吗？</p>
   <form method="dialog"><button value="">再等等</button><button value="go" class="primary">进入</button></form>
 </dialog>
 
-<!-- 结局：画面效果层、结局四的缸中之脑、结局卡 -->
 <div class="fx" id="fx" aria-hidden="true"></div>
 <div class="cg" id="cg" aria-hidden="true">
   <video id="cg-video" muted playsinline preload="none"></video>
   <i class="near"></i><i class="far"></i>
 </div>
+<button id="cg-skip" type="button" hidden>跳过</button>
+<button id="ending-line" type="button" hidden>？？？　我的主啊，您终于苏醒了。　 ▸</button>
 <div class="ending" id="ending" hidden>
   <h2 id="ending-title">结局</h2>
   <p id="ending-text"></p>
   <small id="ending-note"></small>
   <div class="ending-actions">
-    <button type="button" id="ending-restart">重新开始</button>
+
     <button type="button" id="ending-close">合上</button>
   </div>
 </div>

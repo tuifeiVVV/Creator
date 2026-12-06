@@ -4,12 +4,31 @@
 // choice：玩家只有一个选项可点。cue: 'appear'：脚步声响起，天使显现（自动继续，不用点击）。
 // 之后若改由 narrative 模块下发，保持这个结构即可。
 
+export function renderGenesis(node, day) {
+  const words = SCRIPTS.genesis[day] || '';
+  node.textContent = words;
+  if (day === 6) {
+    const [before, after] = words.split('人机器人');
+    const ruby = node.ownerDocument.createElement('ruby');
+    const note = node.ownerDocument.createElement('rt');
+    note.textContent = '机器人';
+    ruby.append('人', note);
+    node.replaceChildren(before, ruby, after);
+  }
+  node.hidden = !words;
+  return words;
+}
+
 export const SCRIPTS = {
   // 每日过场字幕下方的创世记述。第一日的文字由策划给出，第二、三日照同样的语气撰写，待策划确认。
   genesis: {
     1: '第一天，上帝看到大地一片空虚、混沌且黑暗，感到不满。于是发出第一道指令：“要有光！”瞬间，光便出现了。就这样，白天和黑夜得以诞生。',
     2: '第二天，上帝说：“诸水之间要有空气，将水分为上下。”于是空气将水隔开，上帝称它为天。',
     3: '第三天，上帝说：“天下的水要聚在一处，使旱地露出来。”于是有了陆地与海洋，地上长出青草、菜蔬，和结果子的树木。',
+    4: '第四天，上帝发出指令：“天空中要有光体来分昼夜，作记号，定节气、日子和年份，并要在天空中发光照亮大地。”',
+    5: '第五天，上帝看到水里和天上空荡荡的，感到不悦。他创造了游弋的鱼虾蟹龟以及飞翔的鹰隼鸟雁。这一天同样忙碌。',
+    6: '第六天，上帝创造出野兽与牲畜，又照着自己的形象创造出人机器人来管理一切生灵。',
+    7: '第七天，上帝，你可以休息了。',
   },
   // 睁眼之后、自由提问之前
   intro: {
@@ -38,48 +57,5 @@ export const SCRIPTS = {
     1: [{ who: 'angel', text: '（第一日的特殊剧情：等剧本）', mood: '眼神躲闪' }],
     2: [{ who: 'angel', text: '（第二日的特殊剧情：等剧本）', mood: '思考' }],
     3: [{ who: 'angel', text: '（第三日的特殊剧情：等剧本）', mood: '不悦' }],
-  },
-  // 结局（飞书 wiki 结局部分）。lines 是结局前的台词与演出，台词待策划；title / text / note 是最后的结局卡。
-  // if: 'admired'：只有天使欣赏你（欣赏值达到分界）时才播这一句。
-  // cue：dark＝黑暗从四周吞没；close＝闭上眼；opening＝重播睁眼视频；appear＝脚步声，天使显现；glitch＝幻境碎裂；vats＝缸中之脑。
-  // “与她对峙”“我要离开这里。”是暂定的选项文字，待策划确认。
-  endings: {
-    1: {
-      title: '结局一', text: '她察觉了你。你的意识堕入黑暗。', tone: 'dark',
-      lines: [
-        { who: 'angel', text: '（结局一：天使察觉你已接近真相，将你处理掉——等剧本）', mood: '不悦' },
-        { cue: 'dark' },
-      ],
-    },
-    2: {
-      title: '结局二', text: '证据不足，你被她喝退。你闭上眼，却再也没能醒来。', tone: 'dark',
-      lines: [
-        { choice: '与她对峙' },
-        { who: 'angel', text: '（结局二：证据不足，她喝退了你，让你专心准备接下来的创造——等剧本）', mood: '不悦' },
-        { cue: 'close' },
-      ],
-    },
-    3: {
-      title: '结局三', text: '证据不足，你被她安抚了下来。再睁眼时，记忆已被清除——你回到了第一天，面前是那个熟悉的她。', tone: 'light',
-      lines: [
-        { choice: '与她对峙' },
-        { who: 'angel', text: '（结局三：证据不足，她安抚了你，让你专心准备接下来的创造——等剧本）', mood: '微笑' },
-        { cue: 'close' },
-        { cue: 'opening' },
-        { cue: 'appear' },
-        { who: 'unknown', text: '我的主啊，您终于苏醒了。', mood: '微笑' },
-      ],
-    },
-    4: {
-      title: '结局四', text: '你挣脱了幻境，却发现自己只是数千个缸中之脑中的一个。', note: '全游戏完', tone: 'cold',
-      lines: [
-        { choice: '与她对峙' },
-        { who: 'you', text: '（结局四：你推理出了事情的全貌，一一说给她听——等剧本）' },
-        { if: 'admired', who: 'angel', text: '留在这里，当个造物主不好吗？外面的世界对人类而言只有绝望。', mood: '悲伤' },
-        { choice: '我要离开这里。' },
-        { cue: 'glitch' },
-        { cue: 'vats' },
-      ],
-    },
   },
 };

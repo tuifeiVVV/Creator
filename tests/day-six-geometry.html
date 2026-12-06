@@ -1,0 +1,31 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>第六日开场几何回归</title>
+<link rel="stylesheet" href="../public/style.css">
+<div class="interlude"><p class="genesis"></p></div>
+<pre id="results"></pre>
+<script type="module">
+import {renderGenesis} from '../public/script.js';
+const results = document.querySelector('#results');
+if (window === parent) {
+  document.querySelector('.interlude').remove();
+  for (const width of [320, 375, 1280]) {
+    const frame = document.createElement('iframe');
+    frame.width = width;
+    frame.height = 600;
+    frame.src = location.pathname + '?sample';
+    document.body.append(frame);
+  }
+} else {
+  const p = document.querySelector('.genesis');
+  renderGenesis(p, 6);
+  const box = node => { const r = document.createRange(); r.selectNodeContents(node); return r.getBoundingClientRect(); };
+  const rt = p.querySelector('rt'), base = box(rt.parentElement.firstChild), note = box(rt.firstChild);
+  const centerError = Math.abs((base.left + base.right - note.left - note.right) / 2);
+  const gap = note.top - base.bottom;
+  const tail = document.createRange(); tail.selectNodeContents(p.lastChild);
+  const clear = [...tail.getClientRects()].every(r => r.right <= note.left || r.left >= note.right || r.bottom <= note.top || r.top >= note.bottom);
+  const ok = centerError <= 1 && gap >= 0 && clear && note.left >= 0 && note.right <= innerWidth && getComputedStyle(rt).color === 'rgb(207, 36, 36)';
+  parent.document.querySelector('#results').append((ok ? 'PASS' : 'FAIL') + ' width=' + innerWidth + ' centerError=' + centerError + ' gap=' + gap + '\n');
+}
+</script>

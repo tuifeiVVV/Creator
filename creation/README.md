@@ -1,32 +1,9 @@
-# 本地模型生成与预览
+# 游戏中的联网造物
 
-服务端接口只做程序化 mock，不调用云服务。以同一份需求重复生成，网格相同，资产 ID 独立。试试“一棵高高的松树”“一座宽塔”“岩石山峰”“宽口花瓶”：关键词选择主体与轮廓，高、宽等描述改变比例，全文的散列值改变其余形状参数。未匹配的需求生成晶簇，而不是假装理解任意指令。
+**启动**：在项目根目录运行 start.cmd。造物默认使用与天使相同的 OpenAI 兼容服务，需支持 chat/completions 和 JSON 输出。若要使用不同的平台，请在项目根目录的 .env 单独填写 CREATION_BASE_URL、CREATION_MODEL、CREATION_API_KEY 三项，然后重启。不要把密钥填在游戏输入框。无需运行队友包里的配置中心、Python 或 MCP 服务。
 
-## 在 Node 中生成，在浏览器中展示
+**实际路径**：天使确认需求 → 后台将本轮需求与可用的前作形体规格发给建模模型 → 校验模型设计的 shape-dsl 几何指令 → 在本机编译为有颜色的 OBJ → 等玩家手动点击继续后显示。它不是调用外部文生网格服务，也不按关键词挑预设模型。几何复杂度受编译器和预览器上限约束。没有启用离线替身，服务不可用或几何无效会进入原有失败分支，玩家可重试或返回。请求可能计费，重试会重新请求。
 
-从工程根目录启动 Node：
+公开模型写入 public/models/，供游戏查看或旋转；续作所需的设计规格在 data/creation-specs/，不对浏览器开放。迁移存档时连同这两处一起备份。旧版占位模型没有设计规格，升级后的首次修改只能参考已有描述，并非复用旧网格。作品名称只取本轮输入，生成上下文不是标题。
 
-
-```sh
-node --input-type=module -e "import {generateAsset} from './creation/provider.mjs'; console.log(await generateAsset({text:'高高的松树',day:1}))"
-```
-
-返回字段如下（示意）：
-
-```json
-{"id":"<uuid>","name":"高高的松树","day":1,"modelUrl":"/models/<uuid>.obj","source":"mock"}
-```
-
-首次生成时自动创建 public/models/。仅以 public/ 为静态根目录；不要把工程根、密钥或服务端模块暴露出去。通过本地 HTTP 服务打开页面，无需互联网，不能直接以 file:// 打开。假设 asset 是后端返回的对象：
-
-```js
-import {renderAsset} from '/viewer.js';
-const dispose = renderAsset(document.querySelector('#preview'), asset);
-// 切换页面或移除容器时调用 dispose()。同一容器再次渲染会自动清理旧预览。
-```
-
-## 接入真实模型
-
-将不超过 4 MB 的文本 Wavefront OBJ 放入 public/models/，例如 chair.obj，将 modelUrl 设置为 /models/chair.obj 即可。支持 v 和 f，正负顶点索引，v/vt/vn 或 v//vn；凸面扇形三角化，建议预先三角化。上限 50,000 顶点、30,000 三角面。预览投影真实三维坐标，支持拖拽及方向键旋转；适用于不透明低面数模型。usemtl 仅识别内置配色；忽略纹理、MTL 和文件法线，不支持动画或 GLB。相交面可能有深度排序误差。
-
-替换真实 API 时保留 generateAsset({text,day}) 的异步签名和五个返回字段。只在服务端从环境读取密钥，提交任务、限时轮询，从许可的供应商域下载并验证网格。返回 GLB 等格式时先转成上述 OBJ，或为 viewer.js 增加离线加载器再放开格式检查。用服务端生成的 UUID 文件名将验证后的模型写入 public/models/，完成后返回同源 modelUrl 和实际 source；不要把临时下载链接作为 modelUrl，也不要在失败时把 mock 标为真实结果。
+**联排建议**：首次输入「中央留出浅盆地，四周是高低不一的灰岩山脊」。展示后再要求「只把东侧山脊压低，露出一个缺口，其他山脊保留」。检查旧作在等待时仍可见、新模型在继续后才出现、缺口位置与保留部分符合要求。正式演示前请用实际供应商至少完成一次首创和一次续改，确认余额、耗时及效果。

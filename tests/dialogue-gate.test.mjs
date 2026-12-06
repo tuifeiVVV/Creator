@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {storyClient} from '../public/story-client.js';
+test('readiness never redraws a speaking angel; only explicit continue reveals',async t=>{
+ const first={phase:'generating',revision:4,dialogue:[{text:'我在听。'}],actions:['continueGeneration'],job:{status:'pending'}};
+ const ready={...first,revision:5,job:{status:'ready'}}, reveal={...ready,revision:6,phase:'reveal'};
+ let current=first,posted=[];const renders=[];const c=storyClient(s=>renders.push(s.phase),assert.fail,()=>{},async(_,opts)=>{if(opts.method==='POST'){posted.push(JSON.parse(opts.body));current=reveal}return {ok:true,json:async()=>current}});t.after(()=>c.stop());await c.read();current=ready;await c.read();assert.deepEqual(renders,['generating']);assert.deepEqual(posted,[]);await c.act('continueGeneration');assert.deepEqual(posted,[{action:'continueGeneration',revision:5}]);assert.deepEqual(renders,['generating','reveal']);});

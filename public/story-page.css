@@ -1,0 +1,53 @@
+.day-heading{display:flex;align-items:center;gap:.65rem}.day-heading #skip-stage{pointer-events:auto;cursor:pointer;color:inherit;border:1px solid currentColor;border-radius:1rem;background:transparent;padding:.2rem .65rem;font:inherit;font-size:.75rem}.day-heading #skip-stage:disabled{opacity:.5}
+
+#forge-angel{left:69%;height:31vh;bottom:18vh;z-index:4}
+.story-model.pair{display:flex;width:min(64vw,860px);left:40%}.story-model.pair>div{width:50%;min-width:0}
+[data-action=leaveWorld]{font-weight:800}
+@keyframes arrive{from{opacity:0}to{opacity:1}}.angel.arriving{animation:arrive 1.2s ease-out}
+/* Hide the placeholder UI until the initial state selects its cinematic layer. */
+body:not(.story-ready) :is(.stage,.bar,.talk){visibility:hidden}
+.opening.under #opening-skip{visibility:hidden}
+.interlude.play.calm,.interlude.play.calm>*{animation:none!important}
+/* Keep transient request feedback out of the bottom-anchored panel's flow. */
+.talk-head{position:relative}
+#dialogue-wait{position:absolute;right:4em;top:50%;transform:translateY(-50%);font-size:12px;color:var(--ink-2);pointer-events:none}
+/* Change only portrait lighting; keep the figure's entrance and shadow intact. */
+.angel img{filter:brightness(var(--portrait-light,1)) drop-shadow(0 24px 36px rgba(70,66,58,.14));transition:filter 220ms ease-out}
+.angel.listening{--portrait-light:.84}
+@media(prefers-reduced-motion:reduce){.angel img{transition:none}}
+.words-wrap{display:grid;flex:1;min-width:0}.words-wrap>*{grid-area:1/1}.words-wrap #words{width:100%;height:100%;max-height:none}.words-wrap #preset-hint{align-self:start;pointer-events:none;white-space:pre-wrap;overflow-wrap:anywhere;color:#6e6b67;padding:8px 0;font-size:18px;line-height:1.7;letter-spacing:.04em}.words-wrap textarea:not(:placeholder-shown)+#preset-hint{display:none}
+@media(max-width:650px){.words-wrap #preset-hint{font-size:16px}}
+.turntable{position:relative;width:100%;height:100%;min-height:120px;touch-action:pan-y;user-select:none;cursor:ew-resize}.turntable:focus-visible{outline:2px solid currentColor}.turntable video,.turntable img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+/* 223：转盘素材的雾已对到页面背景色，边缘再用椭圆遮罩淡出，看起来像地台直接浮在场景里。元素按视频本身 16:9 缩放，遮罩才落在画面边缘上。 */
+.turntable video,.turntable img{inset:0;margin:auto;width:auto;height:auto;max-width:100%;max-height:100%;-webkit-mask-image:radial-gradient(closest-side,#000 70%,transparent 100%);mask-image:radial-gradient(closest-side,#000 70%,transparent 100%)}.turntable small{position:absolute;bottom:0;left:50%;transform:translateX(-50%);text-align:center;max-width:100%;font-size:12px;background:#ffffffda;color:#53504c;padding:.2em .6em;white-space:nowrap}.turntable [hidden]{display:none}
+/* Dialogue scenes share the world with the model; inspection uses the forge's relic anchor. */
+.story-model{position:absolute;left:50%;top:10vh;width:min(48vw,650px);height:49vh;transform:translateX(-50%);z-index:1}
+.story-model canvas{width:100%!important;height:100%!important}
+#viewer .story-model{position:relative;inset:auto;width:100%;height:min(46vh,540px);transform:none}
+/* Keep dialogue portraits in front without intercepting model drags or clicks. */
+.world,.forge{isolation:isolate}
+.backdrop,.forge-bg,.forge-down{z-index:0}
+.forge .relic{z-index:1}
+.forge .relic-caption,.world .angel,.forge .angel,.world .wander{z-index:2}
+.angel{pointer-events:none}
+.has-model .angel{left:77%}
+.empty-world-blink{position:fixed;inset:0;background:#111;z-index:21;pointer-events:none}
+#angel[data-position=distant]{height:48vh;top:25vh;left:68%}
+#angel[data-position=center]{left:50%}
+#angel[data-position=right]{left:77%}
+/* 223：呈现造物时天使往右下让开。地台约占造物框宽的 74%，右缘在 50% + min(17.8vw,241px)；立绘半宽约 29.6vh，翅尖留 2.6vh 重叠。最多让到身体仍在屏内。 */
+@media(min-width:651px){.has-model #angel:not([data-position=center]):not([data-position=distant]){left:min(calc(50% + min(17.8vw,241px) + 27vh),calc(100% - 13vh));top:20vh}}
+/* 第六天世界与生物并排时，造物框以 40% 为中心、宽 min(64vw,860px)，右半的地台右缘在 40% + min(27.8vw,374px)。 */
+@media(min-width:651px){.has-model:has(.story-model.pair) #angel:not([data-position=center]):not([data-position=distant]){left:min(calc(40% + min(27.8vw,374px) + 27vh),calc(100% - 13vh))}}
+@media(prefers-reduced-motion:no-preference){#angel[data-position]{transition:opacity 1.2s var(--ease),filter 1.2s var(--ease),left .7s var(--ease),top .7s var(--ease)}}
+.story-model.appear{animation:modelAppear 1.2s ease-out}
+#proceed{flex-wrap:wrap}
+[hidden]{display:none!important}
+#notice:not([hidden]){z-index:30}
+@keyframes modelAppear{from{opacity:0;filter:brightness(3) blur(6px)}to{opacity:1;filter:none}}
+@media(prefers-reduced-motion:no-preference){
+ .stage.roam[data-page=forge] .forge,.forge[data-view=down] .forge-down{animation:forgeApproach 1.2s var(--ease) both}
+ @keyframes forgeApproach{from{transform:scale(.94);filter:blur(12px) brightness(1.25)}to{transform:none;filter:none}}
+}
+@media(prefers-reduced-motion:reduce){.story-model.appear{animation:none}}
+@media(max-width:650px){.story-model{width:58vw;left:40%;height:34vh;top:14vh}.has-model .angel{left:79%}#viewer .story-model{height:28vh}}

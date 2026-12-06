@@ -1,8 +1,7 @@
 // 223：网页交互。只经由 /api 的五个接口读写状态，服务端持有权威状态。
 // 与天使对话的入口是 talk(text)，创造的入口是 create(text)；接入大模型时改服务端 narrative 模块即可，网页无需变动。
-import { SCRIPTS } from '/script.js';
+import { SCRIPTS, renderGenesis } from '/script.js';
 import { MOODS, resolveMood } from '/moods.js';
-import { CLUES } from '/clues.js';
 const $ = id => document.getElementById(id);
 const el = (tag, text, cls) => { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; };
 const CN = ['〇', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
@@ -23,7 +22,7 @@ const WHO = { you: '你', unknown: '？？？', angel: '天使' };
 // 固定台词播完后留在对话框里的最后一句；服务端有了新对话（消息数变化）就让位
 let overlay = store.get('genesis.overlay', null), scripted = false, developEnd = 0;
 // 自由活动：debrief＝刚造完、天使在点评；chatting＝点了天使、正在和她说话；inspect＝在造物空间里走近看造物
-let finaleOn = false, debrief = false, chatting = false, inspect = false, folded = false, angelOut = false, spot = 0, lastPage = null;
+let debrief = false, chatting = false, inspect = false, folded = false, angelOut = false, spot = 0, lastPage = null;
 // 天使背对玩家站立的几处位置，每次回到天地换一处
 const SPOTS = [{ x: '26%', y: '19vh', h: '31vh' }, { x: '71%', y: '23vh', h: '26vh' }, { x: '45%', y: '16vh', h: '36vh' }];
 MOODS.forEach(m => { new Image().src = m.file; });
@@ -96,7 +95,7 @@ async function settle(endpoint, before) {
     store.set('genesis.overlay', null); store.set('genesis.log', []); overlay = null;
   }
   store.set('genesis.len', state.messages.length);
-  if (endpoint === 'reset') { store.set('genesis.seen', 0); store.set('genesis.code', null); store.set('genesis.intro', 0); store.set('genesis.overlay', null); store.set('genesis.event', 0); store.set('genesis.log', []); overlay = null; pick = null; shownLine = null; clearFinale(); }
+  if (endpoint === 'reset') { store.set('genesis.seen', 0); store.set('genesis.code', null); store.set('genesis.intro', 0); store.set('genesis.overlay', null); store.set('genesis.event', 0); store.set('genesis.log', []); overlay = null; pick = null; shownLine = null; }
   if (endpoint === 'advance' || endpoint === 'reset') { debrief = chatting = inspect = false; }
   if (endpoint === 'create') { debrief = true; inspect = false; } // 造物就在聚光灯下显影，天使点评
   if (endpoint === 'chat' || endpoint === 'create' || endpoint === 'reset') { $('words').value = ''; grow(); }
@@ -114,7 +113,7 @@ async function settle(endpoint, before) {
   const fresh = state.stage === 'dawn' && store.get('genesis.seen', 0) < state.day;
   const story = state.stage === 'dawn' && SCRIPTS.intro[state.day] && store.get('genesis.intro', 0) < state.day;
   if (fresh || story) cinema(state.day, fresh, story); // 不等它：台词要靠点击推进，不能占着 busy
-  if (state.stage === 'complete' && before && before.stage !== 'complete' && state.ending) finale(state.ending); // 不等它：结局要靠点击推进
+  if (state.stage === 'complete' && before && before.stage !== 'complete') $('ending').hidden = false;
   if (endpoint === 'create' || endpoint === 'chat') $('words').focus({ preventScroll: true });
 }
 
@@ -214,9 +213,6 @@ function render(fresh = false) {
   showRelic(fresh);
 
   $('trust').textContent = trust + ' / 100';
-  $('appreciation').textContent = (state.appreciation ?? '—') + ' / 100';
-  $('alert').textContent = (state.alert ?? '—') + ' / 100';
-  $('clue-count').textContent = (state.clues?.length ?? 0) + ' / ' + CLUES.length;
   $('code').textContent = code();
   sound.music(page);
   lock();
@@ -316,8 +312,7 @@ function interlude(day) {
   const box = $('interlude');
   $('interlude-day').textContent = dayName(day);
   $('interlude-code').textContent = '编号 ' + code();
-  const words = SCRIPTS.genesis[day] || '';
-  $('interlude-text').textContent = words; $('interlude-text').hidden = !words;
+  const words = renderGenesis($('interlude-text'), day);
   const ms = calm() ? 1600 : words ? 4200 + words.length * 120 : 4600; // 留够读完创世记述的时间
   box.style.setProperty('--dur', ms + 'ms');
   box.hidden = false; box.classList.remove('play'); void box.offsetWidth; box.classList.add('play');
@@ -350,17 +345,14 @@ function opening() {
 }
 
 // —— 固定台词：点击对话框（或按空格、回车）推进；字还在显影时，第一下先让整句显出来 ——
-async function play(lines, ctx = {}) {
+async function play(lines) {
   scripted = true; folded = false;
   $('talk').classList.add('scripted');
   render();
   document.body.classList.remove('cinema');
   $('you').hidden = true; $('choices').replaceChildren();
   for (const ln of lines) {
-    if (ln.if && !ctx[ln.if]) continue;
-    if (ln.cue && ln.cue !== 'appear') { await cue(ln.cue); continue; }
     if (ln.cue === 'appear') { // 脚步声，天使走近、显现
-      document.body.classList.remove('cinema');
       $('talk').classList.add('asking');
       sound.play('steps'); await wait(calm() ? 1 : 1500);
       angelOut = false; render(); await wait(calm() ? 1 : 1100);
@@ -428,7 +420,7 @@ function code() {
   return c;
 }
 function ponder() {
-  const clues = (state?.clues ?? []).map(id => CLUES.find(c => c.id === id)?.text ?? id);
+  const clues = Array.isArray(state?.clues) ? state.clues : [];
   const list = $('clues');
   if (clues.length) list.replaceChildren(...clues.map(c => el('li', String(c))));
   else { const li = el('li', '还没有想通的事。', 'none'); li.append(el('small', '向天使追问那些对不上的地方，线索会记在这里。')); list.replaceChildren(li); }
@@ -465,72 +457,7 @@ async function happen() {
   if (page !== 'world') await travel('world', render);
   chatting = true;
   await play(SCRIPTS.events[day]);
-  chatting = false;
-  if (CLUES.some(c => c.id === 'day' + day)) await request('clue', { id: 'day' + day }); // 播完得到当天的“思索”线索
-  else render();
-}
-
-// —— 结局 ——
-// 正式结局由服务端判定（state.ending）；设置里的结局预览只在本机演一遍，不改存档
-async function finale(n, preview = false) {
-  const e = SCRIPTS.endings[n];
-  if (!e || finaleOn) return;
-  finaleOn = true; document.body.classList.add('finale');
-  for (const d of document.querySelectorAll('dialog[open]')) d.close();
-  if (page !== 'world') await travel('world', render);
-  chatting = true; folded = false;
-  await play(e.lines, { admired: preview || !!state.admired });
-  document.body.classList.add('cinema');
-  const box = $('ending');
-  box.dataset.tone = e.tone || 'light';
-  $('ending-title').textContent = e.title;
-  $('ending-text').textContent = e.text;
-  $('ending-note').textContent = e.note || '';
-  $('ending-restart').hidden = preview;
-  $('ending-close').textContent = preview ? '结束预览' : '合上';
-  box.hidden = false;
-}
-function clearFinale() {
-  finaleOn = false; chatting = false; angelOut = false; document.body.classList.remove('finale');
-  $('ending').hidden = true;
-  $('fx').className = 'fx';
-  $('cg').className = 'cg'; $('cg-video').pause();
-  $('stage').classList.remove('glitch');
-  document.body.classList.remove('cinema');
-  if (state) render();
-}
-// 结局里的画面效果
-async function cue(name) {
-  const fx = $('fx'), fast = calm();
-  if (name === 'dark') { fx.className = 'fx dark'; await wait(fast ? 300 : 3600); }
-  if (name === 'close') { fx.className = 'fx close'; await wait(fast ? 300 : 3000); }
-  if (name === 'opening') { // 记忆被清除：重新睁眼，天使还没走过来
-    document.body.classList.add('cinema');
-    cover(); fx.className = 'fx';
-    angelOut = true; render();
-    await opening();
-  }
-  if (name === 'glitch') { // 幻境碎裂：画面错位、闪白
-    document.body.classList.add('cinema');
-    $('stage').classList.add('glitch'); sound.play('reveal');
-    await wait(fast ? 300 : 2200);
-    fx.className = 'fx flash'; await wait(fast ? 100 : 700);
-  }
-  if (name === 'vats') { // 缸中之脑：先是一只缸，再拉远，露出成千上万只
-    const cg = $('cg'), v = $('cg-video');
-    cg.className = 'cg on'; fx.className = 'fx';
-    // 有拉远的视频就播视频，没有（或加载失败）就用近景、远景两张图交叉
-    const film = !fast && await new Promise(r => {
-      v.oncanplay = () => r(true); v.onerror = () => r(false); setTimeout(() => r(false), 2500);
-      v.src = '/video/end-vats.mp4'; v.load();
-    });
-    if (film) {
-      cg.classList.add('film'); v.currentTime = 0;
-      await new Promise(r => { v.onended = r; v.play().catch(r); setTimeout(r, 12000); });
-    } else {
-      await wait(fast ? 300 : 3200); cg.classList.add('wide'); await wait(fast ? 300 : 4200);
-    }
-  }
+  chatting = false; render();
 }
 
 // 走近那团光：镜头推近并向下看，换成俯视的光池，造物在中间
@@ -574,13 +501,11 @@ $('relic-next').onclick = () => step(1);
 $('ponder-open').onclick = () => state && ponder();
 $('log-open').onclick = history;
 $('settings-open').onclick = () => { $('reset').classList.remove('armed'); $('reset').textContent = '重新开始'; $('settings').showModal(); };
-$('ending-close').onclick = clearFinale;
-$('ending-restart').onclick = () => { clearFinale(); request('reset', {}); };
-$('preview').onclick = e => { const n = e.target.closest('[data-ending]')?.dataset.ending; if (n && state && !busy) { $('settings').close(); finale(Number(n), true); } };
+$('ending-close').onclick = () => { $('ending').hidden = true; };
 $('reset').onclick = () => {
   const b = $('reset');
   if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = '再点一次：清空对话、造物与记忆'; return; }
-  $('settings').close(); clearFinale(); request('reset', {});
+  $('settings').close(); $('ending').hidden = true; request('reset', {});
 };
 document.addEventListener('keydown', e => {
   if (e.target.closest?.('textarea,input,canvas,dialog') || moving) return;

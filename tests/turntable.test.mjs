@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {renderAsset} from '../public/viewer.js';
+import {presetAsset} from '../public/preset-catalog.js';
+
+test('turntables wrap horizontally, ignore vertical motion, recover using posters and dispose independently',t=>{
+ class El extends EventTarget{children=[];clientWidth=200;readyState=2;duration=10;currentTime=0;paused=true;play(){this.paused=false;return Promise.resolve()}setAttribute(){}setPointerCapture(){}remove(){this.removed=true}pause(){this.paused=true}load(){this.released=true}removeAttribute(k){delete this[k]}append(...kids){this.children.push(...kids)}replaceChildren(...kids){this.children=kids}}
+ let seq=0,queue=new Map();for(const [k,v] of Object.entries({document:{createElement:()=>new El()},requestAnimationFrame:fn=>{queue.set(++seq,fn);return seq},cancelAnimationFrame:id=>queue.delete(id)})){Object.defineProperty(globalThis,k,{value:v,configurable:true});t.after(()=>delete globalThis[k])}
+ const flush=()=>{const items=[...queue.values()];queue.clear();items.forEach(fn=>fn())};const a=new El(),b=new El();const stop=renderAsset(a,presetAsset(4)),other=renderAsset(b,presetAsset(5));const [box]=a.children,[poster,video,note]=box.children;
+ const event=(name,props={})=>box.dispatchEvent(Object.assign(new Event(name),props));video.dispatchEvent(new Event('loadeddata'));flush();assert.ok(video.loop&&!video.paused);
+ const p={button:0,pointerId:12,clientX:20,clientY:10};event('pointerdown',p);assert.ok(video.paused);event('pointermove',{...p,clientY:80});flush();assert.equal(video.currentTime,0);
+ event('pointermove',{...p,clientX:470});flush();assert.equal(video.currentTime,2.5);event('pointermove',{...p,clientX:-130});flush();assert.equal(video.currentTime,2.5);event('pointercancel',p);assert.equal(video.paused,false);video.currentTime=4;video.dispatchEvent(new Event('seeked'));flush();assert.equal(video.currentTime,4);video.currentTime=2.5;event('pointermove',{...p,clientX:10});flush();assert.equal(video.currentTime,2.5);
+ video.dispatchEvent(new Event('error'));assert.equal(video.hidden,true);assert.equal(poster.hidden,false);assert.equal(note.textContent,'静态预览');stop();stop();assert.ok(video.paused&&video.released&&box.removed);assert.equal(video.src,undefined);assert.equal(b.children[0].removed,undefined);other();Object.defineProperty(globalThis,'matchMedia',{value:()=>({matches:true}),configurable:true});t.after(()=>delete globalThis.matchMedia);const reduced=renderAsset(b,presetAsset(6));const calmVideo=b.children[0].children[1];calmVideo.dispatchEvent(new Event('loadeddata'));assert.equal(calmVideo.paused,true);reduced();assert.throws(()=>renderAsset(a,{...presetAsset(6),modelUrl:'/other.mp4'}));
+});
